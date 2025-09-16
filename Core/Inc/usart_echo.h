@@ -3,10 +3,10 @@
 
 #include "main.h"
 
-#define ECHO_BUFFER_SIZE 200
+#define ECHO_BUFFER_SIZE 4000
 
 extern uint8_t rx_buffer[ECHO_BUFFER_SIZE];
-extern uint8_t rx_ready;
+extern volatile uint8_t rx_ready;
 
 void USART1_Echo_Start(void);
 void USART1_Echo_Process(void);

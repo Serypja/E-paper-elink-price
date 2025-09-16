@@ -4,40 +4,32 @@
 extern UART_HandleTypeDef huart1;
 
 uint8_t rx_buffer[ECHO_BUFFER_SIZE];
-uint8_t rx_count = 0;
-uint8_t rx_ready = 0;
+volatile uint8_t rx_ready = 0;
 
-// Запуск приема
 void USART1_Echo_Start(void)
 {
-    rx_count = 0;
     rx_ready = 0;
-    HAL_UART_Receive_IT(&huart1, &rx_buffer[rx_count], 1);
+    HAL_UART_Receive_DMA(&huart1, rx_buffer, ECHO_BUFFER_SIZE);
 }
 
-// Коллбек HAL по приему
+// Callback вызывается, когда DMA полностью заполнил буфер
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    if(huart->Instance != USART1) return;
+    if (huart->Instance != USART1) return;
 
-    rx_count++;
-
-    if(rx_count >= ECHO_BUFFER_SIZE)
-    {
-        rx_ready = 1;    // массив готов
-        rx_count = 0;    // сброс для следующего приема
-    }
-
-    // Прием следующего байта
-    HAL_UART_Receive_IT(&huart1, &rx_buffer[rx_count], 1);
+    rx_ready = 1;  // помечаем, что буфер готов к обработке
 }
 
-// Вызывать в основном цикле
 void USART1_Echo_Process(void)
 {
-    if(rx_ready)
+    if (rx_ready)
     {
+        // Здесь обрабатываем принятые данные
         HAL_UART_Transmit(&huart1, rx_buffer, ECHO_BUFFER_SIZE, HAL_MAX_DELAY);
-        rx_ready = 0;  // сброс
+
+        rx_ready = 0;
+
+        // Запускаем новый приём по DMA
+        HAL_UART_Receive_DMA(&huart1, rx_buffer, ECHO_BUFFER_SIZE);
     }
 }

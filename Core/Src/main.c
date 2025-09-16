@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
@@ -92,6 +93,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_SPI1_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
@@ -142,15 +144,37 @@ int main(void)
 	      EPD_Clear();
 	      HAL_Delay(5000); // Ждём 500 мс
 
-	      EPD_DisplayImage(gImage); // ← укажи реальные размеры картинки!
+	      EPD_DisplayImage(rx_buffer); // ← укажи реальные размеры картинки!
 	      HAL_Delay(5000); // Ждём 500 мс
-*/
+	      */
+
+	      if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET) // Кнопка нажата? (LOW)
+	      {
+	          HAL_Delay(20); // Дебонсинг
+
+	          if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET)
+	          {
+	              EPD_Clear();
+	              HAL_Delay(5000); // Пауза перед отображением
+	              EPD_DisplayImage(rx_buffer); // ← Показываем принятую картинку!
+	              HAL_Delay(5000); // Держим 5 секунд
+
+	              // Ждём, пока пользователь отпустит кнопку
+	              while (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_1) == GPIO_PIN_RESET)
+	              {
+	                  HAL_Delay(10);
+	              }
+
+	              HAL_Delay(300); // Защита от повторного срабатывания
+	          }
+	      }
+
+
 
 
   }
   /* USER CODE END 3 */
 }
-
 
 /**
   * @brief System Clock Configuration
